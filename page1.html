@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vectorizer — Pixels to Vectors</title>
+  <style>
+    :root {
+      --bg: #f2f6fb;
+      --panel: #ffffff;
+      --line: #dae2ee;
+      --text: #1f2b3c;
+      --muted: #64748b;
+      --blue: #4876ff;
+      --blue-dark: #2f56cc;
+      --dark: #1f2937;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(900px 460px at 10% 0%, #e6f0ff 0%, transparent 45%),
+        radial-gradient(900px 460px at 90% 0%, #e8fef0 0%, transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+      min-height: 100vh;
+    }
+    .nav {
+      height: 62px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .brand-dot { width: 24px; height: 24px; border-radius: 8px; background: var(--blue); }
+    .main { max-width: 720px; margin: 0 auto; padding: 48px 16px 60px; }
+    h1 { font-size: 36px; letter-spacing: -0.02em; text-align: center; margin-bottom: 8px; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 16px; margin-bottom: 36px; }
+
+    .drop-zone {
+      background: #fff;
+      border: 2px dashed #b7c7e2;
+      border-radius: 20px;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color .18s, background .18s;
+      padding: 32px 20px;
+    }
+    .drop-zone.dragover { border-color: var(--blue); background: #eef4ff; }
+    .drop-zone svg { color: #b7c7e2; transition: color .18s; }
+    .drop-zone.dragover svg { color: var(--blue); }
+    .drop-zone-label { font-size: 18px; font-weight: 700; color: #334968; }
+    .drop-zone-sub { font-size: 14px; color: var(--muted); }
+    .file-types { display: flex; gap: 6px; margin-bottom: 4px; }
+    .file-badge {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5f76a6;
+      background: linear-gradient(180deg, #fff, #f5f8fd);
+    }
+
+    .pick-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-dark { background: var(--dark); color: #fff; }
+    .btn-dark:hover { background: #111827; }
+    .muted-text { color: var(--muted); font-size: 14px; }
+
+    .params {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .param-label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .param-label input[type="number"] {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      color: var(--text);
+      width: 100%;
+    }
+    .chk-row { display: flex; justify-content: center; margin-top: 12px; }
+    .chk-label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
+
+    .status { text-align: center; margin-top: 18px; font-size: 14px; color: var(--muted); min-height: 22px; }
+    .status.err { color: #b91c1c; }
+    .status.ok { color: #0a7a43; }
+
+    /* Progress overlay */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn .2s ease;
+    }
+    .overlay.visible { display: flex; }
+    .overlay-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 36px 40px;
+      width: 360px;
+      box-shadow: 0 28px 70px rgba(0,0,0,.24);
+      animation: slideUp .24s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .overlay-title { font-size: 16px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #cbd5e1;
+      background: #f8fafc;
+      border: 1.5px solid transparent;
+      transition: all .2s;
+    }
+    .step.active { color: var(--blue); background: #eef3ff; border-color: #c7d6ff; }
+    .step.done   { color: #0b8a4b;   background: #f0fdf7; border-color: #bbf7d0; }
+    .step.error  { color: #b45309;   background: #fffbeb; border-color: #fde68a; }
+    .step-icon { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid #c7d6ff;
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 26px; }
+      .params { grid-template-columns: 1fr 1fr; }
+      .overlay-card { width: 90vw; padding: 28px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="brand"><div class="brand-dot"></div><span>Vectorizer</span></div>
+  </nav>
+
+  <!-- Progress overlay -->
+  <div id="overlay" class="overlay">
+    <div class="overlay-card">
+      <div class="overlay-title" id="overlayTitle">변환 중...</div>
+      <div class="step" id="step-preprocess">
+        <span class="step-icon">○</span><span>이미지 전처리 &amp; 색상 분석</span>
+      </div>
+      <div class="step" id="step-vectorize">
+        <span class="step-icon">○</span><span>영역 분류 &amp; 벡터화</span>
+      </div>
+      <div class="step" id="step-save">
+        <span class="step-icon">○</span><span>결과 저장</span>
+      </div>
+      <div class="step" id="step-redirect">
+        <span class="step-icon">○</span><span>결과 페이지로 이동</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <h1>Trace Pixels To Vectors</h1>
+    <p class="subtitle">PNG/JPG를 SVG로 자동 변환합니다. 이미지를 드래그하거나 붙여넣으세요.</p>
+
+    <div class="drop-zone" id="dropZone">
+      <div class="file-types">
+        <span class="file-badge">PNG</span>
+        <span class="file-badge">JPG</span>
+        <span class="file-badge">GIF</span>
+      </div>
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="6" y="10" width="36" height="28" rx="4"/>
+        <circle cx="17" cy="20" r="3"/>
+        <path d="M6 30l9-9 8 8 6-6 13 10"/>
+      </svg>
+      <div class="drop-zone-label">DRAG IMAGE HERE TO BEGIN</div>
+      <div class="drop-zone-sub">또는 아래 버튼을 클릭하세요</div>
+    </div>
+
+    <div class="pick-row">
+      <button class="btn btn-dark" id="pickBtn">PICK IMAGE TO VECTORIZE</button>
+      <span class="muted-text">또는 Ctrl+V로 붙여넣기</span>
+    </div>
+    <input id="fileInput" type="file" accept="image/*" hidden />
+
+    <div class="params">
+      <label class="param-label">
+        색상 수 (num_colors)
+        <input id="numColors" type="number" min="2" max="32" value="10" />
+      </label>
+      <label class="param-label">
+        업스케일 (upscale)
+        <input id="upscale" type="number" min="1" max="4" value="1" />
+      </label>
+      <label class="param-label">
+        베지어 오차 (bezier_error)
+        <input id="bezierError" type="number" step="0.1" min="0.1" max="10" value="0.8" />
+      </label>
+    </div>
+    <div class="chk-row">
+      <label class="chk-label">
+        <input id="validate" type="checkbox" />
+        품질 검증 (SSIM — 느림)
+      </label>
+    </div>
+
+    <div class="status" id="status">이미지를 첨부하면 자동으로 변환 후 결과 페이지로 이동합니다.</div>
+  </div>
+
+  <script>
+    const dropZone  = document.getElementById('dropZone');
+    const pickBtn   = document.getElementById('pickBtn');
+    const fileInput = document.getElementById('fileInput');
+    const statusEl  = document.getElementById('status');
+    const overlay   = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+
+    const STEP_IDS = ['preprocess', 'vectorize', 'save', 'redirect'];
+    const stepEls  = Object.fromEntries(STEP_IDS.map(id => [id, document.getElementById('step-' + id)]));
+
+    function iconFor(state) {
+      if (state === 'active')
+        return '<div class="spinner"></div>';
+      if (state === 'done')
+        return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      if (state === 'error')
+        return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      return '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.5"/></svg>';
+    }
+
+    function setStep(id, state) {
+      const el = stepEls[id];
+      if (!el) return;
+      el.className = 'step ' + (state !== 'idle' ? state : '');
+      el.querySelector('.step-icon').innerHTML = iconFor(state);
+    }
+
+    function showOverlay(title, visibleSteps) {
+      overlayTitle.textContent = title;
+      STEP_IDS.forEach(id => {
+        stepEls[id].style.display = visibleSteps.includes(id) ? 'flex' : 'none';
+        setStep(id, 'idle');
+      });
+      overlay.classList.add('visible');
+    }
+
+    function hideOverlay() { overlay.classList.remove('visible'); }
+
+    function setStatus(msg, cls = '') {
+      statusEl.textContent = msg;
+      statusEl.className = 'status ' + cls;
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => { const raw = String(r.result || ''); res(raw.includes(',') ? raw.split(',')[1] : raw); };
+        r.onerror = rej;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function processImage(blob, name) {
+      showOverlay('SVG로 변환 중...', ['preprocess', 'vectorize', 'save', 'redirect']);
+      setStep('preprocess', 'active');
+      setStatus('변환 중...', '');
+
+      try {
+        const imageBase64 = await blobToBase64(blob);
+        const payload = {
+          image_base64: imageBase64,
+          num_colors:   Number(document.getElementById('numColors').value),
+          upscale:      Number(document.getElementById('upscale').value),
+          bezier_error: Number(document.getElementById('bezierError').value),
+          validate:     document.getElementById('validate').checked,
+        };
+
+        // Phase 1+2: vectorize (preprocess → vectorize steps shown together)
+        setStep('preprocess', 'active');
+        const vecRes = await fetch('/api/vectorize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const vecData = await vecRes.json();
+        if (!vecRes.ok) throw new Error(vecData.error || 'vectorize 실패');
+        setStep('preprocess', 'done');
+        setStep('vectorize', 'done');
+
+        // Phase 3: save
+        setStep('save', 'active');
+        const saveRes = await fetch('/api/save_result', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            image_base64: imageBase64,
+            file_name: (name || 'pasted-image').replace(/\.[^.]+$/, ''),
+            svg: vecData.svg,
+          }),
+        });
+        const saveData = await saveRes.json();
+        if (!saveRes.ok) throw new Error(saveData.error || '저장 실패');
+        setStep('save', 'done');
+
+        // Phase 4: redirect
+        setStep('redirect', 'active');
+        window.location.href = saveData.url || '/page2.html?id=' + encodeURIComponent(saveData.result_id);
+
+      } catch (err) {
+        // mark the currently active step as error
+        STEP_IDS.forEach(id => { if (stepEls[id].classList.contains('active')) setStep(id, 'error'); });
+        setStatus('오류: ' + err.message, 'err');
+        setTimeout(hideOverlay, 2000);
+      }
+    }
+
+    // ── Event wiring ──────────────────────────────────────────────
+    pickBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) processImage(f, f.name);
+    });
+
+    document.addEventListener('paste', e => {
+      for (const item of (e.clipboardData?.items || [])) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) processImage(f, 'pasted-image');
+          return;
+        }
+      }
+    });
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) processImage(f, f.name);
+    });
+  </script>
+</body>
+</html>

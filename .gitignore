@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+.agents/
+.claude/
+gstack/
+_web_results/
+vectorizer_backup_*/
+*.egg-info/
+dist/
+build/
+.env

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vectorizer — Result</title>
+  <style>
+    :root {
+      --bg: #f2f6fb;
+      --panel: #ffffff;
+      --line: #dae2ee;
+      --text: #1f2b3c;
+      --muted: #64748b;
+      --blue: #4876ff;
+      --blue-dark: #2f56cc;
+      --dark: #1f2937;
+      --ok: #0b8a4b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+      min-height: 100vh;
+    }
+    .nav {
+      height: 62px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .brand-dot { width: 24px; height: 24px; border-radius: 8px; background: var(--blue); }
+    .nav-actions { display: flex; gap: 8px; }
+
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background .15s;
+    }
+    .btn-dark  { background: var(--dark); color: #fff; }
+    .btn-dark:hover  { background: #111827; }
+    .btn-blue  { background: var(--blue); color: #fff; }
+    .btn-blue:hover  { background: var(--blue-dark); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+    .btn-ghost:hover { background: #f0f4fa; }
+
+    .main { max-width: 1160px; margin: 0 auto; padding: 28px 16px 60px; }
+
+    .page-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+    .file-info h2 { font-size: 22px; letter-spacing: -0.01em; }
+    .file-info p  { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .panel-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Original image */
+    .img-wrap {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+      background-image:
+        linear-gradient(45deg, #eff3f9 25%, transparent 25%),
+        linear-gradient(-45deg, #eff3f9 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #eff3f9 75%),
+        linear-gradient(-45deg, transparent 75%, #eff3f9 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    }
+    .img-wrap img { width: 100%; max-height: 420px; object-fit: contain; display: block; }
+
+    /* SVG preview */
+    .svg-wrap {
+      min-height: 280px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      overflow: auto;
+      display: grid;
+      place-items: center;
+      background-image:
+        linear-gradient(45deg, #eff3f9 25%, transparent 25%),
+        linear-gradient(-45deg, #eff3f9 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #eff3f9 75%),
+        linear-gradient(-45deg, transparent 75%, #eff3f9 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    }
+    .svg-wrap svg { width: 100%; height: auto; max-height: 400px; display: block; }
+
+    /* Palette */
+    .palette {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,.08);
+      cursor: default;
+    }
+
+    /* Code panel */
+    .code-toolbar { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .char-count { margin-left: auto; font-size: 12px; color: var(--muted); }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      font: 12px/1.4 "Consolas", "Menlo", monospace;
+      color: #152235;
+      background: #fdfeff;
+    }
+
+    .status-bar { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 20px; }
+    .status-bar.ok  { color: var(--ok); }
+    .status-bar.err { color: #b91c1c; }
+
+    /* Next upload */
+    .next-card {
+      margin-top: 20px;
+      background: #fff;
+      border: 1px dashed #9fb3d6;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    .next-card p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .drop-target {
+      border: 2px dashed var(--line);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: border-color .18s, background .18s;
+    }
+    .drop-target.dragover { border-color: var(--blue); background: #eef4ff; color: var(--blue); }
+
+    .next-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .next-status { margin-top: 10px; font-size: 13px; color: var(--muted); min-height: 18px; }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="brand"><div class="brand-dot"></div><span>Vectorizer</span></div>
+    <div class="nav-actions">
+      <a class="btn btn-ghost" href="/">새 이미지</a>
+      <a class="btn btn-blue" id="downloadBtn" href="#">DOWNLOAD SVG</a>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="page-header">
+      <div class="file-info">
+        <h2 id="fileName">로딩 중...</h2>
+        <p id="fileMeta"></p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a class="btn btn-ghost" id="svgRawLink" href="#" target="_blank">원본 SVG 보기</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- 원본 이미지 -->
+      <div class="panel">
+        <div class="panel-label">원본 이미지</div>
+        <div class="img-wrap"><img id="inputImg" alt="original" /></div>
+        <div class="palette" id="palette"></div>
+      </div>
+
+      <!-- SVG 미리보기 -->
+      <div class="panel">
+        <div class="panel-label">SVG 미리보기</div>
+        <div class="svg-wrap" id="svgPreview"></div>
+      </div>
+    </div>
+
+    <!-- SVG 코드 -->
+    <div class="panel" style="margin-top:16px;">
+      <div class="code-toolbar">
+        <div class="panel-label" style="margin:0;">SVG 코드</div>
+        <button class="btn btn-ghost" id="copyBtn">복사</button>
+        <span class="char-count" id="charCount"></span>
+      </div>
+      <textarea id="svgText" readonly></textarea>
+      <div class="status-bar" id="statusBar"></div>
+    </div>
+
+    <!-- 다음 이미지 -->
+    <div class="next-card">
+      <div class="drop-target" id="dropTarget">DRAG NEXT IMAGE HERE</div>
+      <div class="next-actions">
+        <button class="btn btn-dark" id="pickBtn">PICK IMAGE TO VECTORIZE</button>
+        <span style="font-size:14px; color:var(--muted); align-self:center;">또는 Ctrl+V</span>
+      </div>
+      <div class="next-status" id="nextStatus">다음 이미지를 넣으면 바로 변환합니다.</div>
+      <input id="fileInput" type="file" accept="image/*" hidden />
+    </div>
+  </div>
+
+  <script>
+    const q = id => document.getElementById(id);
+
+    // ── Load result ─────────────────────────────────────────────────
+    const id = new URLSearchParams(location.search).get('id');
+    if (!id) {
+      q('fileName').textContent = 'result id가 없습니다.';
+    } else {
+      fetch('/api/result/' + encodeURIComponent(id))
+        .then(r => r.json())
+        .then(data => {
+          if (data.error) throw new Error(data.error);
+          document.title = data.file_name + ' — Vectorizer Result';
+          q('fileName').textContent = data.file_name;
+          q('fileMeta').textContent = `${data.width} × ${data.height} px`;
+          q('inputImg').src = '/result/' + id + '/input';
+          q('downloadBtn').href = '/result/' + id + '/download?format=svg';
+          q('svgRawLink').href  = '/result/' + id + '/svg';
+
+          const svg = data.svg || '';
+          q('svgText').value = svg;
+          q('charCount').textContent = svg.length.toLocaleString() + ' chars';
+          q('svgPreview').innerHTML = svg || '<span style="color:#94a3b8">SVG 없음</span>';
+
+          // palette from fill colors
+          const colors = [...new Set(
+            (svg.match(/fill="(#[0-9a-fA-F]{3,8})"/g) || [])
+              .map(v => v.replace(/fill="|"/g, '').toLowerCase())
+              .filter(c => c !== 'none')
+          )];
+          const palette = q('palette');
+          colors.forEach(c => {
+            const d = document.createElement('div');
+            d.className = 'swatch';
+            d.style.background = c;
+            d.title = c;
+            palette.appendChild(d);
+          });
+        })
+        .catch(e => { q('fileName').textContent = '오류: ' + e.message; });
+    }
+
+    // ── Copy ────────────────────────────────────────────────────────
+    q('copyBtn').addEventListener('click', async () => {
+      const text = q('svgText').value;
+      try { await navigator.clipboard.writeText(text); }
+      catch { q('svgText').select(); document.execCommand('copy'); }
+      const sb = q('statusBar');
+      sb.textContent = '클립보드에 복사했습니다.';
+      sb.className = 'status-bar ok';
+      setTimeout(() => { sb.textContent = ''; sb.className = 'status-bar'; }, 2000);
+    });
+
+    // ── Next image auto-submit ───────────────────────────────────────
+    const dropTarget = q('dropTarget');
+    const fileInput  = q('fileInput');
+    const nextStatus = q('nextStatus');
+
+    function setNextStatus(msg) { nextStatus.textContent = msg; }
+
+    function blobToBase64(blob) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => { const raw = String(r.result || ''); res(raw.includes(',') ? raw.split(',')[1] : raw); };
+        r.onerror = rej;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function processNext(blob, name) {
+      setNextStatus('변환 중...');
+      try {
+        const imageBase64 = await blobToBase64(blob);
+        const vecRes = await fetch('/api/vectorize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_base64: imageBase64, num_colors: 10, upscale: 2, bezier_error: 1.5 }),
+        });
+        const vecData = await vecRes.json();
+        if (!vecRes.ok) throw new Error(vecData.error || 'vectorize 실패');
+
+        setNextStatus('저장 중...');
+        const saveRes = await fetch('/api/save_result', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            image_base64: imageBase64,
+            file_name: (name || 'pasted-image').replace(/\.[^.]+$/, ''),
+            svg: vecData.svg,
+          }),
+        });
+        const saveData = await saveRes.json();
+        if (!saveRes.ok) throw new Error(saveData.error || '저장 실패');
+
+        window.location.href = saveData.url || '/page2.html?id=' + encodeURIComponent(saveData.result_id);
+      } catch (e) {
+        setNextStatus('오류: ' + e.message);
+      }
+    }
+
+    q('pickBtn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) processNext(f, f.name);
+    });
+    document.addEventListener('paste', e => {
+      for (const item of (e.clipboardData?.items || [])) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) processNext(f, 'pasted-image');
+          return;
+        }
+      }
+    });
+    dropTarget.addEventListener('dragover',  e => { e.preventDefault(); dropTarget.classList.add('dragover'); });
+    dropTarget.addEventListener('dragleave', () => dropTarget.classList.remove('dragover'));
+    dropTarget.addEventListener('drop', e => {
+      e.preventDefault();
+      dropTarget.classList.remove('dragover');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) processNext(f, f.name);
+    });
+  </script>
+</body>
+</html>

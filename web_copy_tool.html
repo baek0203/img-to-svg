@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SVG 복사 도구</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #1f2a37;
+      --muted: #5f6b7a;
+      --accent: #0b7a75;
+      --accent-dark: #075e5a;
+      --border: #d7dde5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, #dff3ff 0%, transparent 35%),
+        radial-gradient(circle at 90% 0%, #e8f9e7 0%, transparent 35%),
+        var(--bg);
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(18, 33, 54, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      transition: border-color .2s ease, background .2s ease;
+      background: #fbfdff;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: #eef9f8;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .08s ease, background .2s ease;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .primary:hover { background: var(--accent-dark); }
+
+    .ghost {
+      background: #eef2f7;
+      color: #2e3a48;
+    }
+
+    .ghost:hover { background: #e4e9f0; }
+
+    .status {
+      margin-top: 8px;
+      color: var(--muted);
+      min-height: 21px;
+      font-size: 14px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 280px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font: 13px/1.4 "Consolas", "Menlo", monospace;
+      color: #13202d;
+      background: #fdfefe;
+    }
+
+    .preview {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 180px;
+      display: grid;
+      place-items: center;
+      overflow: auto;
+      padding: 12px;
+      background:
+        linear-gradient(45deg, #f0f3f8 25%, transparent 25%),
+        linear-gradient(-45deg, #f0f3f8 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f0f3f8 75%),
+        linear-gradient(-45deg, transparent 75%, #f0f3f8 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .preview svg {
+      max-width: 100%;
+      max-height: 420px;
+      height: auto;
+      width: auto;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 14px; }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h1>SVG 복사 도구</h1>
+      <p>벡터라이저로 만든 SVG 파일을 드래그앤드롭하거나 선택하면, 코드가 바로 표시됩니다. 복사해서 바로 사용하세요.</p>
+    </section>
+
+    <section class="card">
+      <div id="dropzone" class="dropzone">
+        <input id="fileInput" type="file" accept=".svg,image/svg+xml,.txt" />
+      </div>
+      <div class="actions">
+        <button id="copyBtn" class="primary">SVG 코드 복사</button>
+        <button id="clearBtn" class="ghost">내용 비우기</button>
+      </div>
+      <div id="status" class="status">파일을 넣으면 코드가 아래에 나타납니다.</div>
+    </section>
+
+    <section class="card">
+      <textarea id="output" placeholder="여기에 SVG 코드가 표시됩니다."></textarea>
+    </section>
+
+    <section class="card">
+      <div id="preview" class="preview">미리보기 영역</div>
+    </section>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const output = document.getElementById('output');
+    const preview = document.getElementById('preview');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusEl = document.getElementById('status');
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function showSVG(text) {
+      output.value = text;
+      preview.innerHTML = text;
+      setStatus(`로딩 완료: ${text.length.toLocaleString()}자`);
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target?.result || '');
+        showSVG(text);
+      };
+      reader.onerror = () => setStatus('파일 읽기 중 오류가 발생했습니다.');
+      reader.readAsText(file, 'utf-8');
+    }
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('dragover');
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const file = e.dataTransfer?.files?.[0];
+      handleFile(file);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target?.files?.[0];
+      handleFile(file);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const text = output.value.trim();
+      if (!text) {
+        setStatus('복사할 내용이 없습니다.');
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus('클립보드로 복사했습니다.');
+      } catch {
+        output.select();
+        document.execCommand('copy');
+        setStatus('클립보드로 복사했습니다.');
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      output.value = '';
+      preview.textContent = '미리보기 영역';
+      fileInput.value = '';
+      setStatus('초기화되었습니다.');
+    });
+  </script>
+</body>
+</html>
